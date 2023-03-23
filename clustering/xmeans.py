@@ -16,16 +16,25 @@ def xmeans(position_matrix):
     """
 
     print("PyClustering X-means clustering", flush=True)
-    amount_initial_centers = 4
+    one_cluster_bic = bic(
+        position_matrix,
+        np.zeros(len(position_matrix), dtype=int),
+        [np.mean(position_matrix, axis=0)],
+    )
+    amount_initial_centers = 2
     initial_centers = kmeans_plusplus_initializer(
         position_matrix, amount_initial_centers
     ).initialize()
 
     max_clusters = 8
     while True:
-        print(f"max_clusters: {max_clusters}")
+        print(f"max_clusters: {max_clusters}", flush=True)
         xmeans_instance = pyclustering_xmeans(
-            position_matrix, initial_centers, max_clusters, ccore=False
+            position_matrix,
+            initial_centers,
+            max_clusters,
+            ccore=False
+            # position_matrix, kmax=max_clusters, ccore=False
         )
         xmeans_instance.process()
         clusters = xmeans_instance.get_clusters()
@@ -35,8 +44,17 @@ def xmeans(position_matrix):
         num_clusters = max(cluster_list) + 1
 
         if num_clusters <= max_clusters:
+            print(f"max_clusters: {max_clusters}", flush=True)
+            # compare to single cluster
+            n_cluster_bic = bic(
+                position_matrix, cluster_list, xmeans_instance.get_centers()
+            )
+            if one_cluster_bic >= n_cluster_bic or n_cluster_bic == np.inf:
+                print("found one cluster", flush=True)
+                return np.zeros(len(position_matrix), dtype=int)
             print(f"found {num_clusters} clusters", flush=True)
             return relabel(cluster_list.astype(int))
+        print("increase max clusters", flush=True)
         max_clusters = min(max_clusters * 2, position_matrix.shape[0])
 
 
@@ -50,6 +68,7 @@ def sklearn_xmeans(position_matrix):
         labelss.append(labels)
         bics.append(bic)
 
+    print(bics, flush=True)
     print(f"found {np.max(np.argmax(bics))+1} clusters", flush=True)
     return relabel(labelss[np.argmax(bics)])
 
