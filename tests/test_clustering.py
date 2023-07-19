@@ -23,3 +23,11 @@ def test_all_labels_correct(algorithm, samples):
     position_matrix = samples[0]
     cluster_list = algorithm(position_matrix)
     assert np.all(cluster_list == relabel(samples[1]))
+
+
+@pytest.mark.parametrize("algorithm", algorithm_list)
+@pytest.mark.parametrize("samples", samples_list)
+def test_number_of_clusters(algorithm, samples):
+    position_matrix = samples[0]
+    cluster_list = algorithm(position_matrix)
+    assert max(cluster_list) == max(samples[1])
