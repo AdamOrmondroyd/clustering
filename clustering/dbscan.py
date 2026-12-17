@@ -1,32 +1,29 @@
+from functools import partial
 import numpy as np
 from sklearn.cluster import DBSCAN, HDBSCAN, OPTICS
 from clustering.relabel import relabel
 
 
-def dbscan(position_matrix):
-    print("DBSCAN clustering", flush=True)
-    db = DBSCAN(eps=0.3)
-    labels = relabel(db.fit_predict(position_matrix))
-    print(f"found {max(labels)+1} clusters", flush=True)
-    print(labels, flush=True)
-    return labels
+def _sklearn_clustering(estimator, name, position_matrix):
+    """
+    Noise points are labelled -1. Noise makes no sense for nested sampling:
+    every live point must belong to a cluster.
 
-
-def hdbscan(position_matrix):
-    print("HDBSCAN clustering", flush=True)
-    hdb = HDBSCAN()
-    labels = relabel(hdb.fit_predict(position_matrix))
-    if np.any(labels == -1):
+    Passed to PolyChordLite, any -1 label makes it discard this clustering for
+    that step and fall back to its own kNN, silently. So a custom clustering
+    run may partly be kNN.
+    """
+    print(f"{name} clustering", flush=True)
+    labels = estimator.fit_predict(position_matrix)
+    mask = -1 != labels
+    if not np.all(mask):
         print("found noise", flush=True)
+    labels[mask] = relabel(labels[mask])
     print(f"found {max(labels)+1} clusters", flush=True)
     print(labels, flush=True)
     return labels
 
 
-def optics(position_matrix):
-    print("OPTICS clustering", flush=True)
-    op = OPTICS(cluster_method='dbscan')
-    labels = relabel(op.fit_predict(position_matrix))
-    print(f"found {max(labels)+1} clusters", flush=True)
-    print(labels, flush=True)
-    return labels
+dbscan = partial(_sklearn_clustering, DBSCAN(eps=0.3), "DBSCAN")
+hdbscan = partial(_sklearn_clustering, HDBSCAN(), "HDBSCAN")
+optics = partial(_sklearn_clustering, OPTICS(cluster_method="dbscan"), "OPTICS")
