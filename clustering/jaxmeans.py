@@ -118,7 +118,8 @@ def bic(x, labels, centres):
     # k-1 class probabilities, m*k means, 1 variance
     # p = (k - 1) + m * k + 1
     # compute individual sigma2 for each cluster
-    sigma2 = jax.ops.segment_sum(distance_2(x, centres), labels, k) / (rn - k)
+    d2 = ((x - centres[labels])**2).sum(axis=1)
+    sigma2 = jax.ops.segment_sum(d2, labels, k) / (rn - k)
     # k-1 class probabilities, m*k means, k variances
     p = (k - 1) + m * k + k
 
